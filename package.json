@@ -1,0 +1,21 @@
+{
+  "name": "mini-shop-backend-api",
+  "version": "1.0.0",
+  "description": "Backend API for Mini Shop with session login, theme cookie, profile, cart and admin",
+  "main": "src/server.js",
+  "scripts": {
+    "start": "node src/server.js",
+    "dev": "node --watch src/server.js"
+  },
+  "keywords": [
+    "express",
+    "session",
+    "cookie",
+    "api"
+  ],
+  "license": "MIT",
+  "dependencies": {
+    "express": "^4.21.2",
+    "express-session": "^1.18.1"
+  }
+}
