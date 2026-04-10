@@ -1,8 +1,15 @@
 const express = require('express');
 const session = require('express-session');
+const expressLayouts = require('express-ejs-layouts');
+const path = require('path');
 
 const app = express();
 const PORT = process.env.PORT || 3000;
+
+app.set('view engine', 'ejs');
+app.set('views', path.join(__dirname, '../views'));
+app.use(expressLayouts);
+app.set('layout', 'layout');
 
 const THEME_COOKIE_NAME = 'theme';
 const THEME_COOKIE_AGE_MS = 10 * 60 * 1000; // 10 phút
@@ -22,7 +29,7 @@ app.use(
   })
 );
 
-// Dữ liệu mẫu cho Mini Shop
+
 const products = [
   { id: 1, name: 'Áo thun', price: 120000, stock: 25 },
   { id: 2, name: 'Quần jeans', price: 320000, stock: 12 },
@@ -42,10 +49,7 @@ function getThemeFromCookie(req) {
 
 function requireLogin(req, res, next) {
   if (!req.session.username) {
-    return res.status(401).json({
-      error: 'Bạn chưa đăng nhập. Vui lòng đăng nhập tại /login',
-      redirectTo: '/login',
-    });
+    return res.redirect('/login');
   }
 
   return next();
@@ -53,39 +57,29 @@ function requireLogin(req, res, next) {
 
 function requireAdmin(req, res, next) {
   if (req.session.role !== 'admin') {
-    return res.status(403).json({
-      error: 'Bạn không có quyền quản trị.',
-    });
+    return res.status(403).send('<h1>Lỗi 403</h1><p>Bạn không có quyền quản trị.</p><a href="/">Quay lại</a>');
   }
 
   return next();
 }
 
+app.use((req, res, next) => {
+  res.locals.theme = getThemeFromCookie(req);
+  res.locals.username = req.session.username || null;
+  res.locals.role = req.session.role || null;
+  next();
+});
+
 // Trang chủ /
 app.get('/', (req, res) => {
-  const theme = getThemeFromCookie(req);
-  const username = req.session.username;
-
-  return res.json({
-    title: 'Mini Profile App',
-    theme,
-    message: username ? `Xin chào, ${username}` : 'Bạn chưa đăng nhập',
-    actions: {
-      setTheme: '/set-theme/light hoặc /set-theme/dark',
-      login: 'GET /login hoặc POST /login',
-      products: 'GET /products',
-    },
-  });
+  res.render('index');
 });
 
 // Chọn theme bằng cookie: /set-theme/:theme
 app.get('/set-theme/:theme', (req, res) => {
   const { theme } = req.params;
   if (theme !== 'light' && theme !== 'dark') {
-    return res.status(400).json({
-      error: 'Theme không hợp lệ. Chỉ chấp nhận light hoặc dark.',
-      acceptedThemes: ['light', 'dark'],
-    });
+    return res.status(400).send('Theme không hợp lệ.');
   }
 
   res.cookie(THEME_COOKIE_NAME, theme, {
@@ -94,21 +88,13 @@ app.get('/set-theme/:theme', (req, res) => {
     sameSite: 'lax',
   });
 
-  return res.json({
-    message: `Đã lưu theme: ${theme}`,
-    expiresIn: '10 phút',
-    next: 'Quay lại / để xem thay đổi theo theme đã lưu',
-  });
+  return res.redirect('/');
 });
 
 // GET /login (mô tả API đăng nhập)
 app.get('/login', (req, res) => {
-  return res.json({
-    message: 'Gửi POST /login với username để đăng nhập.',
-    exampleBody: {
-      username: 'alice',
-    },
-  });
+  if (req.session.username) return res.redirect('/profile');
+  res.render('login', { error: null });
 });
 
 // POST /login: lưu username + loginTime vào session
@@ -116,9 +102,7 @@ app.post('/login', (req, res) => {
   const username = (req.body.username || '').trim();
 
   if (!username) {
-    return res.status(400).json({
-      error: 'Thiếu username.',
-    });
+    return res.render('login', { error: 'Vui lòng nhập tên đăng nhập!' });
   }
 
   req.session.username = username;
@@ -130,47 +114,30 @@ app.post('/login', (req, res) => {
     req.session.cart = [];
   }
 
-  return res.json({
-    message: `Đăng nhập thành công với username: ${username}`,
-    role: req.session.role,
-    loginTime: req.session.loginTime,
-  });
+  return res.redirect('/');
 });
 
 // Trang cá nhân /profile
 app.get('/profile', requireLogin, (req, res) => {
   req.session.profileViews = (req.session.profileViews || 0) + 1;
 
-  return res.json({
-    username: req.session.username,
+  res.render('profile', {
     loginTime: req.session.loginTime,
     profileVisitCount: req.session.profileViews,
-    note: 'Mỗi lần tải lại /profile, bộ đếm tăng lên 1',
   });
 });
 
 // Đăng xuất /logout
 app.get('/logout', (req, res) => {
   req.session.destroy((err) => {
-    if (err) {
-      return res.status(500).json({
-        error: 'Không thể logout lúc này.',
-      });
-    }
-
     res.clearCookie('connect.sid');
-    return res.json({
-      message: 'Đăng xuất thành công.',
-      note: 'Sau khi logout, truy cập /profile sẽ bị chặn và trả về 401 + /login',
-    });
+    return res.redirect('/login');
   });
 });
 
-// ===== Mini Shop API (Backend) =====
-
 // Xem sản phẩm
 app.get('/products', (req, res) => {
-  return res.json({
+  res.render('products', {
     count: products.length,
     products,
   });
@@ -182,17 +149,11 @@ app.post('/cart/add', requireLogin, (req, res) => {
   const quantity = Number(req.body.quantity || 1);
 
   if (!Number.isInteger(productId) || !Number.isInteger(quantity) || quantity <= 0) {
-    return res.status(400).json({
-      error: 'productId và quantity phải là số nguyên dương.',
-    });
+    return res.status(400).send('Đầu vào không hợp lệ.');
   }
 
   const product = products.find((p) => p.id === productId);
-  if (!product) {
-    return res.status(404).json({
-      error: 'Không tìm thấy sản phẩm.',
-    });
-  }
+  if (!product) return res.status(404).send('Không tìm thấy!');
 
   req.session.cart = req.session.cart || [];
   const existing = req.session.cart.find((item) => item.productId === productId);
@@ -203,10 +164,7 @@ app.post('/cart/add', requireLogin, (req, res) => {
     req.session.cart.push({ productId, quantity });
   }
 
-  return res.json({
-    message: 'Đã thêm vào giỏ hàng.',
-    cart: req.session.cart,
-  });
+  res.redirect('/cart');
 });
 
 // Xem giỏ hàng
@@ -229,8 +187,7 @@ app.get('/cart', requireLogin, (req, res) => {
 
   const total = items.reduce((sum, item) => sum + item.subtotal, 0);
 
-  return res.json({
-    username: req.session.username,
+  res.render('cart', {
     items,
     total,
   });
@@ -238,20 +195,18 @@ app.get('/cart', requireLogin, (req, res) => {
 
 // Trang quản trị (chỉ admin)
 app.get('/admin', requireLogin, requireAdmin, (req, res) => {
-  return res.json({
-    message: 'Chào mừng đến trang quản trị Mini Shop',
+  res.render('admin', {
     stats: {
       totalProducts: products.length,
       totalStock: products.reduce((sum, p) => sum + p.stock, 0),
       estimatedInventoryValue: products.reduce((sum, p) => sum + p.stock * p.price, 0),
     },
+    products
   });
 });
 
 app.use((req, res) => {
-  return res.status(404).json({
-    error: 'Route không tồn tại.',
-  });
+  res.status(404).send('<h1>Lỗi 404 - Không tìm thấy trang</h1><a href="/">Về Trang Chủ</a>');
 });
 
 app.listen(PORT, () => {

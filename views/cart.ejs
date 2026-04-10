@@ -1,0 +1,35 @@
+<h1>Giỏ Hàng của (<%= username %>)</h1>
+
+<% if (items.length > 0) { %>
+  <table border="1" style="width: 100%; border-collapse: collapse; text-align: left;">
+    <thead>
+      <tr>
+        <th>Tên sản phẩm</th>
+        <th>Đơn giá</th>
+        <th>Số lượng</th>
+        <th>Thành tiền</th>
+      </tr>
+    </thead>
+    <tbody>
+      <% items.forEach((item) => { %>
+        <tr>
+          <td><%= item.name %></td>
+          <td><%= item.unitPrice.toLocaleString() %> VNĐ</td>
+          <td><%= item.quantity %></td>
+          <td><%= item.subtotal.toLocaleString() %> VNĐ</td>
+        </tr>
+      <% }) %>
+    </tbody>
+    <tfoot>
+      <tr>
+        <td colspan="3" style="text-align: right;"><strong>Tổng Tiền:</strong></td>
+        <td><strong><%= total.toLocaleString() %> VNĐ</strong></td>
+      </tr>
+    </tfoot>
+  </table>
+  <br>
+  <button>Thanh Toán</button>
+<% } else { %>
+  <p>Giỏ hàng của bạn đang trống!</p>
+  <a href="/products">Tiếp tục mua sắm</a>
+<% } %>

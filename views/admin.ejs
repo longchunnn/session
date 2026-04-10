@@ -1,0 +1,30 @@
+<h1>Admin Panel</h1>
+
+<div class="card" style="margin-bottom: 20px;">
+  <h2>Thông tin nhanh</h2>
+  <p>Tổng số loại sản phẩm: <strong><%= stats.totalProducts %></strong></p>
+  <p>Tổng số lượng hàng trong kho: <strong><%= stats.totalStock %></strong></p>
+  <p>Tổng giá trị tồn kho: <strong style="color: green;"><%= stats.estimatedInventoryValue.toLocaleString() %> VNĐ</strong></p>
+</div>
+
+<h3>Danh sách sản phẩm</h3>
+<table border="1" style="width: 100%; border-collapse: collapse; text-align: left;">
+  <thead>
+    <tr>
+      <th>ID</th>
+      <th>Tên Sản Phẩm</th>
+      <th>Giá</th>
+      <th>Kho (Cái)</th>
+    </tr>
+  </thead>
+  <tbody>
+    <% products.forEach((p) => { %>
+      <tr>
+        <td><%= p.id %></td>
+        <td><%= p.name %></td>
+        <td><%= p.price.toLocaleString() %> VNĐ</td>
+        <td><%= p.stock %></td>
+      </tr>
+    <% }) %>
+  </tbody>
+</table>

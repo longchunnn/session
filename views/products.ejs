@@ -1,0 +1,20 @@
+<h1>Danh sách sản phẩm (<%= count %> sản phẩm)</h1>
+
+<div class="product-list">
+  <% products.forEach((product) => { %>
+    <div class="card product-item">
+      <h3><%= product.name %></h3>
+      <p><strong>Giá:</strong> <%= product.price.toLocaleString() %> VNĐ</p>
+      <p><strong>Còn lại:</strong> <%= product.stock %></p>
+      <% if (username) { %>
+        <form action="/cart/add" method="POST">
+          <input type="hidden" name="productId" value="<%= product.id %>">
+          Số lượng: <input type="number" name="quantity" value="1" min="1" max="<%= product.stock %>" style="width: 50px;"><br><br>
+          <button type="submit">Thêm vào giỏ</button>
+        </form>
+      <% } else { %>
+        <p>Vui lòng đăng nhập để mua!</p>
+      <% } %>
+    </div>
+  <% }) %>
+</div>

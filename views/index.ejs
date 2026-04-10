@@ -1,0 +1,9 @@
+<h1>Mini Profile App</h1>
+<% if (username) { %>
+  <h2>Xin chào, <%= username %></h2>
+  <p>Chào mừng bạn đã trở lại!</p>
+<% } else { %>
+  <h2>Bạn chưa đăng nhập</h2>
+  <p>Vui lòng đăng nhập để có thể xem thông tin Profile, mua hàng, và truy cập đầy đủ các chức năng!</p>
+  <a href="/login"><button>Đăng Nhập Ngay</button></a>
+<% } %>
